@@ -1,0 +1,273 @@
+"""When a device is stopped and started, and the reason that is kept."""
+
+from unittest.mock import patch
+
+from homeassistant.core import HomeAssistant
+
+from .conftest import DOOR, HEATER, PRICE, PUMP, House
+
+
+async def test_the_price_stops_the_device_and_starts_it_in_its_mode(house: House) -> None:
+    house.set(PUMP, "cool")
+    house.prices([5, 20, 20, 5, 5])
+    await house.add()
+    await house.until("00:29")
+    assert (house.state(), house.reason) == ("cool", "allowed")
+    # The coming hour averages 5, 5, 20 and 20.
+    await house.until("00:31")
+    assert (house.state(), house.reason) == ("off", "price")
+    await house.until("02:46")
+    assert (house.state(), house.reason) == ("cool", "allowed")
+    assert house.commands == ["off", "cool"]
+
+
+async def test_a_short_peak_is_averaged_away(house: House) -> None:
+    house.prices([5, [20, 5, 5, 5], 5, 5])
+    await house.add()
+    await house.until("03:00")
+    assert house.commands == []
+
+
+async def test_the_price_leaves_the_device_as_it_is_for_the_period(house: House) -> None:
+    # The average falls under the limit at 00:15 already.
+    house.prices([[30, 5, 5, 5], 5, 5])
+    await house.add()
+    assert house.reason == "price"
+    await house.until("00:59")
+    assert house.state() == "off"
+    await house.until("01:01")
+    assert house.state() == "heat"
+
+
+async def test_the_users_off_stays(house: House) -> None:
+    house.prices([5, 20, 5, 5])
+    await house.add()
+    house.set(PUMP, "off")
+    await house.until("03:00")
+    assert (house.state(), house.reason, house.commands) == ("off", "user", [])
+
+
+async def test_a_device_added_while_off_stays_off(house: House) -> None:
+    house.set(PUMP, "off")
+    await house.add()
+    await house.until("00:30")
+    assert (house.reason, house.commands) == ("user", [])
+
+
+async def test_the_user_can_start_the_device_at_any_price_for_a_period(house: House) -> None:
+    house.prices([20] * 5)
+    await house.add()
+    await house.until("00:20")
+    house.set(PUMP, "heat")
+    await house.settle()
+    assert house.reason == "allowed"
+    await house.until("01:19")
+    assert house.state() == "heat"
+    await house.until("01:22")
+    assert (house.state(), house.reason) == ("off", "price")
+
+
+async def test_a_door_stops_the_device_after_its_delay(house: House) -> None:
+    await house.add()
+    house.set(DOOR, "on")
+    await house.settle()
+    # Open again within the delay, the door has to stay open for a whole delay anew.
+    house.freezer.tick(50)
+    house.set(DOOR, "off")
+    await house.settle()
+    house.set(DOOR, "on")
+    await house.until("00:01")
+    assert house.commands == []
+    house.set(DOOR, "off")
+    await house.until("00:05")
+    assert house.commands == []
+    house.set(DOOR, "on")
+    await house.until("00:07")
+    assert (house.state(), house.reason) == ("off", "blocked")
+    house.set(DOOR, "off")
+    await house.until("00:09")
+    assert (house.state(), house.reason) == ("heat", "allowed")
+
+
+async def test_the_reason_follows_the_block_in_force(house: House) -> None:
+    house.prices([5, 20, 20, 5, 5])
+    await house.add()
+    house.set(DOOR, "on")
+    await house.until("01:00")
+    assert house.reason == "blocked"
+    house.set(DOOR, "off")
+    await house.until("01:02")
+    assert (house.state(), house.reason) == ("off", "price")
+
+
+async def test_fan_only_is_left_alone(house: House) -> None:
+    house.set(PUMP, "fan_only")
+    house.set(DOOR, "on")
+    house.prices([20] * 3)
+    await house.add()
+    await house.until("01:30")
+    assert (house.reason, house.commands) == ("allowed", [])
+
+
+async def test_switching_the_price_control_never_starts_the_device(house: House) -> None:
+    house.prices([20, 20, 5, 5])
+    await house.add()
+    assert house.reason == "price"
+    await house.control(False)
+    assert (house.state(), house.reason) == ("off", "user")
+    await house.control(True)
+    await house.until("03:00")
+    assert (house.reason, house.commands) == ("user", ["off"])
+
+
+async def test_without_the_price_control_only_the_door_stops_the_device(house: House) -> None:
+    house.prices([5, 20, 20, 20])
+    await house.add()
+    await house.control(False)
+    await house.until("01:30")
+    assert house.commands == []
+    house.set(DOOR, "on")
+    await house.until("01:32")
+    assert house.reason == "blocked"
+    await house.control(True)
+    house.set(DOOR, "off")
+    await house.until("01:34")
+    assert (house.state(), house.reason) == ("off", "price")
+
+
+async def test_a_missing_price_changes_nothing(house: House) -> None:
+    house.prices([20, 20, 20])
+    await house.add()
+    house.set(PRICE, "unavailable")
+    await house.until("02:00")
+    assert (house.state(), house.reason) == ("off", "price")
+    # The sensor keeps its last price as its state, but has no price for today.
+    house.set(PRICE, "5", prices_today=[], prices_tomorrow=[])
+    await house.until("04:00")
+    assert house.state() == "off"
+
+
+async def test_a_device_that_does_not_obey_is_told_again(house: House) -> None:
+    house.obeys = False
+    house.prices([20] * 3)
+    await house.add()
+    await house.until("00:10")
+    assert (house.state(), house.commands) == ("heat", ["off"])
+    house.obeys = True
+    await house.until("00:20")
+    assert (house.state(), house.reason, house.commands) == ("off", "price", ["off", "off"])
+
+
+async def test_an_unavailable_device_comes_back_as_it_was(house: House) -> None:
+    await house.add()
+    house.set(PUMP, "unavailable")
+    await house.until("00:05")
+    house.set(PUMP, "heat")
+    await house.until("00:10")
+    assert (house.reason, house.commands) == ("allowed", [])
+
+
+async def test_a_switch_is_turned_off_and_on_with_its_own_limit(house: House) -> None:
+    house.prices([12, 12, 20, 20, 5, 5])
+    await house.add(HEATER, limit=15)
+    await house.until("01:00")
+    assert house.commands == []
+    await house.until("02:00")
+    assert (house.state(HEATER), house.reason) == ("off", "price")
+    await house.until("04:30")
+    assert (house.state(HEATER), house.commands) == ("on", ["off", "on"])
+
+
+async def test_a_reload_keeps_the_reason_the_mode_and_the_period(hass: HomeAssistant, house: House) -> None:
+    house.set(PUMP, "cool")
+    house.prices([[30, 5, 5, 5], 5, 5])
+    entry = await house.add()
+    await house.until("00:30")
+    await hass.config_entries.async_reload(entry.entry_id)
+    await house.settle()
+    await house.until("00:59")
+    assert (house.state(), house.reason) == ("off", "price")
+    await house.until("01:01")
+    assert house.state() == "cool"
+
+
+async def test_a_changed_limit_is_judged_at_once(hass: HomeAssistant, house: House) -> None:
+    house.prices([20] * 3)
+    entry = await house.add()
+    assert house.state() == "off"
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "limit": 30})
+    await house.settle()
+    await house.until("00:02")
+    assert (house.state(), house.reason) == ("heat", "allowed")
+
+
+async def test_a_changed_period_is_judged_at_once(hass: HomeAssistant, house: House) -> None:
+    house.prices([[30, 5, 5, 5], 5, 5])
+    entry = await house.add()
+    assert house.state() == "off"
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "period": 120})
+    await house.settle()
+    await house.until("00:02")
+    assert (house.state(), house.reason) == ("heat", "allowed")
+
+
+async def test_a_device_changed_to_another_starts_from_nothing(hass: HomeAssistant, house: House) -> None:
+    house.prices([20, 20, 5, 5])
+    entry = await house.add()
+    assert house.reason == "price"
+    house.set(HEATER, "off")
+    subentry = next(iter(entry.subentries.values()))
+    hass.config_entries.async_update_subentry(entry, subentry, data={**subentry.data, "entity": HEATER})
+    await house.settle()
+    await house.until("03:00")
+    assert (house.state(HEATER), house.reason, house.commands) == ("off", "user", ["off"])
+
+
+async def test_switching_the_price_control_on_stops_a_running_device(house: House) -> None:
+    house.prices([20] * 3)
+    await house.add()
+    await house.control(False)
+    house.set(PUMP, "heat")
+    await house.settle()
+    await house.control(True)
+    assert (house.state(), house.reason) == ("off", "price")
+
+
+async def test_the_price_control_stays_off_over_a_reload(hass: HomeAssistant, house: House) -> None:
+    entry = await house.add()
+    await house.control(False)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await house.settle()
+    assert house.state("switch.example_price_control") == "off"
+
+
+async def test_a_door_stops_a_device_the_user_started(house: House) -> None:
+    house.prices([20] * 3)
+    await house.add()
+    house.set(PUMP, "heat")
+    await house.settle()
+    house.set(DOOR, "on")
+    await house.until("00:02")
+    assert (house.state(), house.reason) == ("off", "blocked")
+
+
+async def test_the_users_off_stays_when_the_device_was_unavailable(house: House) -> None:
+    await house.add()
+    house.set(PUMP, "off")
+    await house.settle()
+    house.set(PUMP, "unavailable")
+    await house.until("00:03")
+    house.set(PUMP, "off")
+    await house.until("00:30")
+    assert (house.reason, house.commands) == ("user", [])
+
+
+async def test_nothing_is_stored_while_nothing_changes(house: House) -> None:
+    entry = await house.add()
+    await house.until("00:02")
+    with patch.object(entry.runtime_data.store, "async_delay_save") as save:
+        await house.until("00:10")
+        assert not save.called
+        house.set(PUMP, "off")
+        await house.settle()
+        assert save.called

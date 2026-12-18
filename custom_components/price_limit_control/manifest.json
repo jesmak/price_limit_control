@@ -1,0 +1,14 @@
+{
+  "domain": "price_limit_control",
+  "name": "Price limit control",
+  "codeowners": [
+    "@jesmak"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/jesmak/price_limit_control",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/jesmak/price_limit_control/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

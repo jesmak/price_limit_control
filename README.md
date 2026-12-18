@@ -1,0 +1,162 @@
+# Price limit control
+
+Home Assistant integration that turns devices off while electricity is expensive, or while a door is open, and back on
+afterwards.
+
+[![GitHub Release][releases-shield]][releases] [![GitHub Release Date][release-date-shield]][releases] [![Downloads][downloads-shield]][releases] [![Marketplace][marketplace-shield]][marketplace] [![License][license-shield]](LICENSE)
+
+## What is it?
+
+A heat pump, an electric heater or a towel dryer can often be off for the few hours when electricity is at its most
+expensive. The automation for that is simple until the price crosses the limit back and forth every quarter of an hour,
+somebody turns the device off by hand and it starts again by itself, or a second device needs the same.
+
+With this integration you give a price limit once and add the devices that follow it.
+
+- **The price is judged over a period, not by the moment.** When the price sensor knows the coming prices, the average
+  of the coming hour decides, or of any other period you choose. A short peak is then averaged away, and a device that
+  was turned off or on by the price stays so for at least the period.
+- **A device that its user turned off stays off.** The integration starts only what it stopped itself.
+- **Other things can block a device too,** such as a door or a window that is open.
+- **You see why a device is off,** as each has a sensor that tells the reason.
+
+It doesn't move consumption to the cheapest hours. It only keeps devices off when the price is over the limit.
+
+## Installation
+
+### With the Marketplace
+
+1. Open Settings › Marketplace, choose Add from link and paste `https://github.com/jesmak/price_limit_control`
+2. Open Price limit control in the Marketplace and choose Install
+3. Restart Home Assistant
+4. Add the integration in Settings › Devices & services, and choose the price and the limit
+5. Choose **Add device** on the integration's page for each device
+
+### Manual
+
+1. Download the source code from the latest release
+2. Copy the `custom_components/price_limit_control` folder to your Home Assistant installation's
+   `config/custom_components` folder
+3. Restart Home Assistant
+4. Add the integration in Settings › Devices & services, and choose the price and the limit
+5. Choose **Add device** on the integration's page for each device
+
+## Settings
+
+### The price limit
+
+These are common to all of its devices, and behind **Configure** afterwards.
+
+| Name            | Type   | Description                                                                                          | Default    |
+| --------------- | ------ | ---------------------------------------------------------------------------------------------------- | ---------- |
+| Price           | entity | The sensor of the price                                                                              | required   |
+| Price limit     | number | The devices are off when the average price is this or more, in the price sensor's own unit           | required   |
+| Shortest period | number | How far ahead the average is counted, and how long a device stays off or on at least, 15–480 minutes | 60 minutes |
+
+### A device
+
+| Name                          | Type     | Description                                                                         | Default          |
+| ----------------------------- | -------- | ----------------------------------------------------------------------------------- | ---------------- |
+| Name                          | string   | Names the device and its entities                                                   | required         |
+| Device                        | entity   | A climate entity, a switch or a toggle helper                                       | required         |
+| Own price limit               | number   | Used in place of the common limit                                                   | the common limit |
+| Blocking sensors              | entities | Binary sensors that keep the device off while any of them is on                     |                  |
+| Delay of the blocking sensors | number   | How long a sensor must have been on, or off again, before it counts, 0–3600 seconds | 60 seconds       |
+
+Anything that is neither a climate entity nor a switch, such as a water heater, can follow a toggle helper with an
+automation of your own.
+
+## How it works
+
+- **The price is checked every minute,** ten seconds past.
+- **A climate entity starts in the mode it was in when it was stopped.** One that only runs its fan is left alone.
+- **Turning a device on by hand works at any price.** It then runs for at least the shortest period before the price can
+  stop it. A blocking sensor stops it without waiting.
+- **Switching the price control on or off never starts a device.** When it is switched off while the price keeps the
+  device off, the device is left for you to start.
+- **When the price isn't known,** nothing changes until it is.
+- **A changed limit or period applies at once,** without waiting for the period under way to end.
+- **A device that doesn't obey** is told again after 15 minutes.
+- **A device that is removed from the integration** while it is off stays off.
+
+## Entities
+
+Each device has these.
+
+| Entity           | Description                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| State of control | A sensor of why the device is off                                                    |
+| Price control    | A switch that keeps the price from stopping the device. The blocking sensors remain. |
+
+The states of the sensor are these.
+
+| State     | Meaning                                                       |
+| --------- | ------------------------------------------------------------- |
+| `allowed` | The device may run                                            |
+| `user`    | The user turned the device off, and it isn't started          |
+| `price`   | The price keeps the device off                                |
+| `blocked` | A blocking sensor keeps the device off, whatever the price is |
+
+Its attributes are `average_price`, the average price of the coming period, and `limit`, the limit it is compared with.
+
+## Data
+
+The price comes from a sensor you already have. The coming prices are read from its attributes when it has them in one
+of these forms.
+
+| Attributes                        | A row's fields      | For example                                                            |
+| --------------------------------- | ------------------- | ---------------------------------------------------------------------- |
+| `prices_today`, `prices_tomorrow` | `time` and `price`  | [Utility cost tracker](https://github.com/jesmak/utility_cost_tracker) |
+| `raw_today`, `raw_tomorrow`       | `start` and `value` | The Nord Pool integration of the Marketplace                           |
+
+With any other sensor the price now is used for the whole period. Home Assistant's own Nord Pool sensors are such, and a
+template sensor can give their prices in the first form.
+
+## Translating
+
+The texts are in `custom_components/price_limit_control/translations/`, a file per language. To add a language, copy
+`en.json`, name it by the language's code and translate the values. A translation needs every key that `en.json` has.
+
+| Language | State      |
+| -------- | ---------- |
+| English  | Up to date |
+| Finnish  | Up to date |
+
+## Development
+
+Requires Python 3.14.
+
+```
+python3.14 -m venv .venv
+.venv/bin/pip install -r requirements_test.txt
+.venv/bin/pytest
+.venv/bin/ruff check .
+```
+
+| Path                           | What it contains                                            |
+| ------------------------------ | ----------------------------------------------------------- |
+| `__init__.py`                  | Setup, and storing what is known of the devices             |
+| `config_flow.py`               | Adding a price limit and its devices                        |
+| `prices.py`                    | The average price of the coming period                      |
+| `controller.py`                | When a device is stopped and started, and the reason for it |
+| `device.py`                    | What differs between a climate entity and a switch          |
+| `sensor.py`, `switch.py`       | The entities                                                |
+| `translations/<language>.json` | Home Assistant UI texts                                     |
+
+## Support
+
+Hey dude! Help me out for a couple of :beers: or a :coffee:!
+
+[![coffee](https://www.buymeacoffee.com/assets/img/custom_images/black_img.png)](https://www.buymeacoffee.com/jesmak)
+
+## License
+
+[MIT](LICENSE)
+
+[releases-shield]: https://img.shields.io/github/release/jesmak/price_limit_control.svg?style=for-the-badge
+[releases]: https://github.com/jesmak/price_limit_control/releases
+[release-date-shield]: https://img.shields.io/github/release-date/jesmak/price_limit_control?style=for-the-badge
+[downloads-shield]: https://img.shields.io/github/downloads/jesmak/price_limit_control/total.svg?style=for-the-badge
+[marketplace-shield]: https://img.shields.io/badge/Marketplace-Custom-orange.svg?style=for-the-badge
+[marketplace]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=jesmak&repository=price_limit_control&category=integration
+[license-shield]: https://img.shields.io/github/license/jesmak/price_limit_control.svg?style=for-the-badge

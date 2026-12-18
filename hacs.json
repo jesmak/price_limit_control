@@ -1,0 +1,7 @@
+{
+  "name": "Price limit control",
+  "render_readme": true,
+  "zip_release": true,
+  "filename": "price_limit_control.zip",
+  "homeassistant": "2026.9.3"
+}

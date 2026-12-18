@@ -1,0 +1,116 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Lisää hintaraja",
+        "description": "Ohjattavat laitteet lisätään tämän jälkeen.",
+        "data": {
+          "price_entity": "Hinta",
+          "limit": "Hintaraja",
+          "period": "Lyhin jakso"
+        },
+        "data_description": {
+          "price_entity": "Hinnan kertova sensori. Jos sensorissa on myös tulevat hinnat, niitä käytetään.",
+          "limit": "Laitteet ovat pois päältä, kun keskihinta on vähintään tämän verran. Yksikkö on sama kuin hintasensorilla.",
+          "period": "Hinta ratkaistaan tulevan, tämän pituisen jakson keskihinnalla. Kun hinta on sammuttanut tai käynnistänyt laitteen, tila säilyy vähintään tämän jakson pituuden verran."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Tällä hinnalla on jo raja. Lisää laite siihen."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "price_entity": "Hinta",
+          "limit": "Hintaraja",
+          "period": "Lyhin jakso"
+        },
+        "data_description": {
+          "price_entity": "Hinnan kertova sensori. Jos sensorissa on myös tulevat hinnat, niitä käytetään.",
+          "limit": "Laitteet ovat pois päältä, kun keskihinta on vähintään tämän verran. Yksikkö on sama kuin hintasensorilla.",
+          "period": "Hinta ratkaistaan tulevan, tämän pituisen jakson keskihinnalla. Kun hinta on sammuttanut tai käynnistänyt laitteen, tila säilyy vähintään tämän jakson pituuden verran."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "device": {
+      "initiate_flow": {
+        "user": "Lisää laite",
+        "reconfigure": "Muokkaa laitetta"
+      },
+      "entry_type": "Laite",
+      "step": {
+        "user": {
+          "title": "Lisää laite",
+          "data": {
+            "name": "Nimi",
+            "entity": "Laite",
+            "limit": "Oma hintaraja",
+            "blockers": "Estävät sensorit",
+            "blocker_delay": "Estävien sensorien viive"
+          },
+          "data_description": {
+            "name": "Laitteen entiteetit nimetään tämän mukaan",
+            "entity": "Ilmastointilaite, kytkin tai kytkinapuri. Ilmastointilaite käynnistyy siihen tilaan, jossa se oli sammutettaessa.",
+            "limit": "Jos asetettu, tätä käytetään yhteisen rajan sijaan",
+            "blockers": "Laite on pois päältä, kun jokin näistä on päällä, esimerkiksi ovi auki",
+            "blocker_delay": "Kuinka kauan sensorin pitää olla päällä ennen kuin laite sammuu, ja pois päältä ennen kuin laite saa taas käynnistyä"
+          }
+        },
+        "reconfigure": {
+          "title": "Muokkaa laitetta",
+          "data": {
+            "name": "Nimi",
+            "entity": "Laite",
+            "limit": "Oma hintaraja",
+            "blockers": "Estävät sensorit",
+            "blocker_delay": "Estävien sensorien viive"
+          },
+          "data_description": {
+            "name": "Laitteen entiteetit nimetään tämän mukaan",
+            "entity": "Ilmastointilaite, kytkin tai kytkinapuri. Ilmastointilaite käynnistyy siihen tilaan, jossa se oli sammutettaessa.",
+            "limit": "Jos asetettu, tätä käytetään yhteisen rajan sijaan",
+            "blockers": "Laite on pois päältä, kun jokin näistä on päällä, esimerkiksi ovi auki",
+            "blocker_delay": "Kuinka kauan sensorin pitää olla päällä ennen kuin laite sammuu, ja pois päältä ennen kuin laite saa taas käynnistyä"
+          }
+        }
+      },
+      "error": {
+        "already_configured": "Tällä laitteella on jo hintaraja"
+      },
+      "abort": {
+        "reconfigure_successful": "Laite muutettiin"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "reason": {
+        "name": "Ohjauksen tila",
+        "state": {
+          "allowed": "Sallittu",
+          "user": "Käyttäjän sammuttama",
+          "price": "Hinnan estämä",
+          "blocked": "Sensorin estämä"
+        },
+        "state_attributes": {
+          "average_price": {
+            "name": "Tulevan jakson keskihinta"
+          },
+          "limit": {
+            "name": "Hintaraja"
+          }
+        }
+      }
+    },
+    "switch": {
+      "price_control": {
+        "name": "Hintaohjaus"
+      }
+    }
+  }
+}

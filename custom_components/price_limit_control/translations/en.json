@@ -1,0 +1,116 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a price limit",
+        "description": "The devices it controls are added after this.",
+        "data": {
+          "price_entity": "Price",
+          "limit": "Price limit",
+          "period": "Shortest period"
+        },
+        "data_description": {
+          "price_entity": "The sensor of the price. When it lists the coming prices too, they are used.",
+          "limit": "The devices are off when the average price is this or more, in the price sensor's own unit",
+          "period": "The price decides by its average over the coming period of this length. Once the price has turned a device off or on, it stays that way for at least the length of this period."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This price already has a limit. Add the device to it instead."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "price_entity": "Price",
+          "limit": "Price limit",
+          "period": "Shortest period"
+        },
+        "data_description": {
+          "price_entity": "The sensor of the price. When it lists the coming prices too, they are used.",
+          "limit": "The devices are off when the average price is this or more, in the price sensor's own unit",
+          "period": "The price decides by its average over the coming period of this length. Once the price has turned a device off or on, it stays that way for at least the length of this period."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "device": {
+      "initiate_flow": {
+        "user": "Add device",
+        "reconfigure": "Edit device"
+      },
+      "entry_type": "Device",
+      "step": {
+        "user": {
+          "title": "Add device",
+          "data": {
+            "name": "Name",
+            "entity": "Device",
+            "limit": "Own price limit",
+            "blockers": "Blocking sensors",
+            "blocker_delay": "Delay of the blocking sensors"
+          },
+          "data_description": {
+            "name": "Names the entities of this device",
+            "entity": "A climate entity, a switch or a toggle helper. A climate entity starts in the mode it was in when it was turned off.",
+            "limit": "If set, this is used in place of the common limit",
+            "blockers": "The device is off while any of these is on, such as an open door",
+            "blocker_delay": "How long a sensor must have been on before the device is turned off, and off before it may start again"
+          }
+        },
+        "reconfigure": {
+          "title": "Edit device",
+          "data": {
+            "name": "Name",
+            "entity": "Device",
+            "limit": "Own price limit",
+            "blockers": "Blocking sensors",
+            "blocker_delay": "Delay of the blocking sensors"
+          },
+          "data_description": {
+            "name": "Names the entities of this device",
+            "entity": "A climate entity, a switch or a toggle helper. A climate entity starts in the mode it was in when it was turned off.",
+            "limit": "If set, this is used in place of the common limit",
+            "blockers": "The device is off while any of these is on, such as an open door",
+            "blocker_delay": "How long a sensor must have been on before the device is turned off, and off before it may start again"
+          }
+        }
+      },
+      "error": {
+        "already_configured": "This device already has a price limit"
+      },
+      "abort": {
+        "reconfigure_successful": "The device was changed"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "reason": {
+        "name": "State of control",
+        "state": {
+          "allowed": "Allowed",
+          "user": "Turned off by the user",
+          "price": "Stopped by the price",
+          "blocked": "Stopped by a sensor"
+        },
+        "state_attributes": {
+          "average_price": {
+            "name": "Average price of the coming period"
+          },
+          "limit": {
+            "name": "Price limit"
+          }
+        }
+      }
+    },
+    "switch": {
+      "price_control": {
+        "name": "Price control"
+      }
+    }
+  }
+}

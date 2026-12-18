@@ -1,0 +1,20 @@
+{
+  "entity": {
+    "sensor": {
+      "reason": {
+        "default": "mdi:help-circle-outline",
+        "state": {
+          "allowed": "mdi:check-circle-outline",
+          "blocked": "mdi:block-helper",
+          "price": "mdi:cash-remove",
+          "user": "mdi:account-cancel"
+        }
+      }
+    },
+    "switch": {
+      "price_control": {
+        "default": "mdi:cash-clock"
+      }
+    }
+  }
+}
