@@ -36,7 +36,7 @@ from .const import (
     SUBENTRY_DEVICE,
 )
 
-PRICE = NumberSelector(NumberSelectorConfig(min=-1000, max=1000, step="any", mode=NumberSelectorMode.BOX))
+PRICE = NumberSelector(NumberSelectorConfig(step="any", mode=NumberSelectorMode.BOX))
 PERIOD = NumberSelector(NumberSelectorConfig(min=15, max=480, step=15, unit_of_measurement="min", mode=NumberSelectorMode.BOX))
 DELAY = NumberSelector(NumberSelectorConfig(min=0, max=3600, step=1, unit_of_measurement="s", mode=NumberSelectorMode.BOX))
 
