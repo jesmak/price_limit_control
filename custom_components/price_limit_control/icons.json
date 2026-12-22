@@ -5,7 +5,8 @@
         "default": "mdi:help-circle-outline",
         "state": {
           "allowed": "mdi:check-circle-outline",
-          "blocked": "mdi:block-helper",
+          "forced_off": "mdi:block-helper",
+          "forced_on": "mdi:play-circle-outline",
           "price": "mdi:cash-remove",
           "user": "mdi:account-cancel"
         }

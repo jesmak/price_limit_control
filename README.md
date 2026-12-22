@@ -1,9 +1,16 @@
 # Price limit control
 
-Home Assistant integration that turns devices off while electricity is expensive, or while a door is open, and back on
-afterwards.
+Home Assistant integration that turns devices off while electricity is expensive, and back on afterwards. Sensors of your
+choice can force a device off or on at any price, such as off while a door is open.
 
 [![GitHub Release][releases-shield]][releases] [![GitHub Release Date][release-date-shield]][releases] [![Downloads][downloads-shield]][releases] [![Marketplace][marketplace-shield]][marketplace] [![License][license-shield]](LICENSE)
+
+<img src="https://raw.githubusercontent.com/jesmak/price_limit_control/main/docs/images/dashboard-light.png#gh-light-mode-only" width="1000" alt="A dashboard with a heat pump that is off, tagged as stopped by the price, beside a chart of the day's electricity prices with the morning's peak over the price limit, and a towel dryer that the price has stopped too">
+<img src="https://raw.githubusercontent.com/jesmak/price_limit_control/main/docs/images/dashboard-dark.png#gh-dark-mode-only" width="1000" alt="A dashboard with a heat pump that is off, tagged as stopped by the price, beside a chart of the day's electricity prices with the morning's peak over the price limit, and a towel dryer that the price has stopped too">
+
+The data in the pictures is made up. The cards are
+[thermostat-control-card](https://github.com/jesmak/thermostat-control-card) and
+[sensor-chart-card](https://github.com/jesmak/sensor-chart-card).
 
 ## What is it?
 
@@ -16,11 +23,12 @@ With this integration you give a price limit once and add the devices that follo
 - **The price is judged over a period, not by the moment.** When the price sensor knows the coming prices, the average
   of the coming hour decides, or of any other period you choose. A short peak is then averaged away, and a device that
   was turned off or on by the price stays so for at least the period.
-- **A device that its user turned off stays off.** The integration starts only what it stopped itself.
-- **Other things can block a device too,** such as a door or a window that is open.
-- **You see why a device is off,** as each has a sensor that tells the reason.
+- **A device that its user turned off stays off.** The price starts only what it stopped itself.
+- **Sensors can force a device off or on at any price.** An open door keeps a heat pump off, and a frost guard keeps a
+  heater on.
+- **You see why a device is off or on,** as each has a sensor that tells the reason.
 
-It doesn't move consumption to the cheapest hours. It only keeps devices off when the price is over the limit.
+It doesn't move consumption to the cheapest hours. It only keeps devices off when the price is at the limit or over it.
 
 ## Installation
 
@@ -55,13 +63,14 @@ These are common to all of its devices, and behind **Configure** afterwards.
 
 ### A device
 
-| Name                          | Type     | Description                                                                         | Default          |
-| ----------------------------- | -------- | ----------------------------------------------------------------------------------- | ---------------- |
-| Name                          | string   | Names the device and its entities                                                   | required         |
-| Device                        | entity   | A climate entity, a switch or a toggle helper                                       | required         |
-| Own price limit               | number   | Used in place of the common limit                                                   | the common limit |
-| Blocking sensors              | entities | Binary sensors that keep the device off while any of them is on                     |                  |
-| Delay of the blocking sensors | number   | How long a sensor must have been on, or off again, before it counts, 0–3600 seconds | 60 seconds       |
+| Name             | Type     | Description                                                                            | Default          |
+| ---------------- | -------- | -------------------------------------------------------------------------------------- | ---------------- |
+| Name             | string   | Names the device and its entities                                                      | required         |
+| Device           | entity   | A climate entity, a switch or a toggle helper                                          | required         |
+| Own price limit  | number   | Used in place of the common limit                                                      | the common limit |
+| Force off        | entities | Binary sensors and toggle helpers that keep the device off while any of them is on     |                  |
+| Force on         | entities | Binary sensors and toggle helpers that keep the device on while any of them is on      |                  |
+| Delay of forcing | number   | How long one of them must have been on, or off again, before it counts, 0–3600 seconds | 60 seconds       |
 
 Anything that is neither a climate entity nor a switch, such as a water heater, can follow a toggle helper with an
 automation of your own.
@@ -69,33 +78,50 @@ automation of your own.
 ## How it works
 
 - **The price is checked every minute,** ten seconds past.
-- **A climate entity starts in the mode it was in when it was stopped.** One that only runs its fan is left alone.
+- **A climate entity starts in the mode it was last on in.** One that hasn't been on yet starts in the mode Home Assistant
+  picks for it, if it can be turned on without choosing one. One that only runs its fan is left alone.
 - **Turning a device on by hand works at any price.** It then runs for at least the shortest period before the price can
-  stop it. A blocking sensor stops it without waiting.
+  stop it.
 - **Switching the price control on or off never starts a device.** When it is switched off while the price keeps the
-  device off, the device is left for you to start.
+  device off, the device is left for you to start. A device that is on stays on.
 - **When the price isn't known,** nothing changes until it is.
 - **A changed limit or period applies at once,** without waiting for the period under way to end.
-- **A device that doesn't obey** is told again after 15 minutes.
+- **A device that doesn't obey** is told again after 15 minutes. If it goes off or on as told within that time,
+  even by hand, that counts as obeying.
 - **A device that is removed from the integration** while it is off stays off.
+
+### Forcing a device off or on
+
+Forcing passes over the price, the shortest period and what the user has chosen.
+
+- **Force off wins** when both are on.
+- **Force on starts a device that its user turned off,** and turns it off again when it ends. Turning the device off by
+  hand in the meantime doesn't last either, but the device stays off afterwards.
+- **When forcing ends, the price decides at once.** The shortest period doesn't hold the device on or off then.
+- **A sensor that is unavailable or unknown** is taken to be as it last was.
+- **With the price control switched off,** forcing still works.
+
+A limit of temperature or humidity becomes a sensor with Home Assistant's threshold helper, and a combination of several
+conditions with its template helper.
 
 ## Entities
 
 Each device has these.
 
-| Entity           | Description                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------ |
-| State of control | A sensor of why the device is off                                                    |
-| Price control    | A switch that keeps the price from stopping the device. The blocking sensors remain. |
+| Entity           | Description                                                       |
+| ---------------- | ----------------------------------------------------------------- |
+| State of control | A sensor of why the device is off or on                           |
+| Price control    | A switch that, when off, keeps the price from stopping the device |
 
 The states of the sensor are these.
 
-| State     | Meaning                                                       |
-| --------- | ------------------------------------------------------------- |
-| `allowed` | The device may run                                            |
-| `user`    | The user turned the device off, and it isn't started          |
-| `price`   | The price keeps the device off                                |
-| `blocked` | A blocking sensor keeps the device off, whatever the price is |
+| State        | Meaning                                                      |
+| ------------ | ------------------------------------------------------------ |
+| `allowed`    | The device may run                                           |
+| `user`       | The user turned the device off, and the price won't start it |
+| `price`      | The price keeps the device off                               |
+| `forced_off` | A sensor of Force off keeps the device off                   |
+| `forced_on`  | A sensor of Force on keeps the device on                     |
 
 Its attributes are `average_price`, the average price of the coming period, and `limit`, the limit it is compared with.
 
@@ -139,6 +165,7 @@ python3.14 -m venv .venv
 | `config_flow.py`               | Adding a price limit and its devices                        |
 | `prices.py`                    | The average price of the coming period                      |
 | `controller.py`                | When a device is stopped and started, and the reason for it |
+| `force.py`                     | The sensors that force a device off or on                   |
 | `device.py`                    | What differs between a climate entity and a switch          |
 | `sensor.py`, `switch.py`       | The entities                                                |
 | `translations/<language>.json` | Home Assistant UI texts                                     |

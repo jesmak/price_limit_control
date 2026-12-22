@@ -15,7 +15,7 @@ from homeassistant.config_entries import (
     SubentryFlowResult,
 )
 from homeassistant.const import CONF_NAME
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
@@ -26,9 +26,10 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
-    CONF_BLOCKER_DELAY,
-    CONF_BLOCKERS,
     CONF_ENTITY,
+    CONF_FORCE_DELAY,
+    CONF_FORCE_OFF,
+    CONF_FORCE_ON,
     CONF_LIMIT,
     CONF_PERIOD,
     CONF_PRICE_ENTITY,
@@ -38,7 +39,13 @@ from .const import (
 
 PRICE = NumberSelector(NumberSelectorConfig(step="any", mode=NumberSelectorMode.BOX))
 PERIOD = NumberSelector(NumberSelectorConfig(min=15, max=480, step=15, unit_of_measurement="min", mode=NumberSelectorMode.BOX))
+FORCES = EntitySelector(EntitySelectorConfig(domain=["binary_sensor", "input_boolean"], multiple=True))
 DELAY = NumberSelector(NumberSelectorConfig(min=0, max=3600, step=1, unit_of_measurement="s", mode=NumberSelectorMode.BOX))
+
+
+def _title(hass: HomeAssistant, price_entity: str) -> str:
+    state = hass.states.get(price_entity)
+    return state.name if state else price_entity
 
 
 def _schema(values: Mapping[str, Any]) -> vol.Schema:
@@ -74,8 +81,7 @@ class PriceLimitConfigFlow(ConfigFlow, domain=DOMAIN):
         """Ask for the price, the limit and the period."""
         if user_input is not None:
             self._async_abort_entries_match({CONF_PRICE_ENTITY: user_input[CONF_PRICE_ENTITY]})
-            state = self.hass.states.get(user_input[CONF_PRICE_ENTITY])
-            return self.async_create_entry(title=state.name if state else user_input[CONF_PRICE_ENTITY], data={}, options=user_input)
+            return self.async_create_entry(title=_title(self.hass, user_input[CONF_PRICE_ENTITY]), data={}, options=user_input)
         return self.async_show_form(step_id="user", data_schema=_schema({}))
 
 
@@ -84,9 +90,18 @@ class PriceLimitOptionsFlow(OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for the same things again."""
+        entry, errors = self.config_entry, {}
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
-        return self.async_show_form(step_id="init", data_schema=_schema(self.config_entry.options))
+            price_entity = user_input[CONF_PRICE_ENTITY]
+            others = [other for other in self.hass.config_entries.async_entries(DOMAIN) if other.entry_id != entry.entry_id]
+            if any(other.options[CONF_PRICE_ENTITY] == price_entity for other in others):
+                errors[CONF_PRICE_ENTITY] = "already_configured"
+            else:
+                if price_entity != entry.options[CONF_PRICE_ENTITY]:
+                    # The options go in the same update, as each update reloads the entry.
+                    self.hass.config_entries.async_update_entry(entry, title=_title(self.hass, price_entity), options=user_input)
+                return self.async_create_entry(data=user_input)
+        return self.async_show_form(step_id="init", data_schema=_schema(user_input or entry.options), errors=errors)
 
 
 class DeviceSubentryFlow(ConfigSubentryFlow):
@@ -132,9 +147,8 @@ class DeviceSubentryFlow(ConfigSubentryFlow):
                     EntitySelectorConfig(domain=["climate", "switch", "input_boolean"])
                 ),
                 vol.Optional(CONF_LIMIT, description={"suggested_value": values.get(CONF_LIMIT)}): PRICE,
-                vol.Optional(CONF_BLOCKERS, description={"suggested_value": values.get(CONF_BLOCKERS)}): EntitySelector(
-                    EntitySelectorConfig(domain="binary_sensor", multiple=True)
-                ),
-                vol.Required(CONF_BLOCKER_DELAY, default=values.get(CONF_BLOCKER_DELAY, 60)): DELAY,
+                vol.Optional(CONF_FORCE_OFF, description={"suggested_value": values.get(CONF_FORCE_OFF)}): FORCES,
+                vol.Optional(CONF_FORCE_ON, description={"suggested_value": values.get(CONF_FORCE_ON)}): FORCES,
+                vol.Required(CONF_FORCE_DELAY, default=values.get(CONF_FORCE_DELAY, 60)): DELAY,
             }
         )

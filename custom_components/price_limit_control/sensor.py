@@ -1,4 +1,4 @@
-"""Why a device is off."""
+"""Why a device is off or on."""
 
 from typing import Any
 
@@ -18,7 +18,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: PriceLimitConfigEntry, a
 
 
 class ReasonSensor(PriceLimitEntity, SensorEntity):
-    """Why the device is off, or that it may run."""
+    """Why the device is off or on."""
 
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = [str(reason) for reason in Reason]

@@ -10,8 +10,8 @@
           "period": "Lyhin jakso"
         },
         "data_description": {
-          "price_entity": "Hinnan kertova sensori. Jos sensorissa on myös tulevat hinnat, niitä käytetään.",
-          "limit": "Laitteet ovat pois päältä, kun keskihinta on vähintään tämän verran. Yksikkö on sama kuin hintasensorilla.",
+          "price_entity": "Hinnan kertova anturi. Jos anturissa on myös tulevat hinnat, niitä käytetään.",
+          "limit": "Laitteet ovat pois päältä, kun keskihinta on vähintään tämän verran. Yksikkö on sama kuin hinta-anturilla.",
           "period": "Hinta ratkaistaan tulevan, tämän pituisen jakson keskihinnalla. Kun hinta on sammuttanut tai käynnistänyt laitteen, tila säilyy vähintään tämän jakson pituuden verran."
         }
       }
@@ -29,11 +29,14 @@
           "period": "Lyhin jakso"
         },
         "data_description": {
-          "price_entity": "Hinnan kertova sensori. Jos sensorissa on myös tulevat hinnat, niitä käytetään.",
-          "limit": "Laitteet ovat pois päältä, kun keskihinta on vähintään tämän verran. Yksikkö on sama kuin hintasensorilla.",
+          "price_entity": "Hinnan kertova anturi. Jos anturissa on myös tulevat hinnat, niitä käytetään.",
+          "limit": "Laitteet ovat pois päältä, kun keskihinta on vähintään tämän verran. Yksikkö on sama kuin hinta-anturilla.",
           "period": "Hinta ratkaistaan tulevan, tämän pituisen jakson keskihinnalla. Kun hinta on sammuttanut tai käynnistänyt laitteen, tila säilyy vähintään tämän jakson pituuden verran."
         }
       }
+    },
+    "error": {
+      "already_configured": "Tällä hinnalla on jo toinen raja"
     }
   },
   "config_subentries": {
@@ -50,15 +53,17 @@
             "name": "Nimi",
             "entity": "Laite",
             "limit": "Oma hintaraja",
-            "blockers": "Estävät sensorit",
-            "blocker_delay": "Estävien sensorien viive"
+            "force_off": "Pakota pois päältä",
+            "force_on": "Pakota päälle",
+            "force_delay": "Pakotuksen viive"
           },
           "data_description": {
             "name": "Laitteen entiteetit nimetään tämän mukaan",
-            "entity": "Ilmastointilaite, kytkin tai kytkinapuri. Ilmastointilaite käynnistyy siihen tilaan, jossa se oli sammutettaessa.",
+            "entity": "Ilmastointilaite, kytkin tai kytkinapuri. Ilmastointilaite käynnistyy siihen tilaan, jossa se oli viimeksi päällä.",
             "limit": "Jos asetettu, tätä käytetään yhteisen rajan sijaan",
-            "blockers": "Laite on pois päältä, kun jokin näistä on päällä, esimerkiksi ovi auki",
-            "blocker_delay": "Kuinka kauan sensorin pitää olla päällä ennen kuin laite sammuu, ja pois päältä ennen kuin laite saa taas käynnistyä"
+            "force_off": "Laite on pois päältä hinnasta riippumatta, kun jokin näistä on päällä, esimerkiksi ovi auki",
+            "force_on": "Laite on päällä hinnasta riippumatta, kun jokin näistä on päällä, esimerkiksi pakkasvahti. Laite käynnistyy, vaikka käyttäjä olisi sammuttanut sen. Pois päältä pakottaminen menee tämän edelle.",
+            "force_delay": "Kuinka kauan anturin tai kytkinapurin pitää olla päällä ennen kuin pakotus alkaa, ja pois päältä ennen kuin se päättyy"
           }
         },
         "reconfigure": {
@@ -67,15 +72,17 @@
             "name": "Nimi",
             "entity": "Laite",
             "limit": "Oma hintaraja",
-            "blockers": "Estävät sensorit",
-            "blocker_delay": "Estävien sensorien viive"
+            "force_off": "Pakota pois päältä",
+            "force_on": "Pakota päälle",
+            "force_delay": "Pakotuksen viive"
           },
           "data_description": {
             "name": "Laitteen entiteetit nimetään tämän mukaan",
-            "entity": "Ilmastointilaite, kytkin tai kytkinapuri. Ilmastointilaite käynnistyy siihen tilaan, jossa se oli sammutettaessa.",
+            "entity": "Ilmastointilaite, kytkin tai kytkinapuri. Ilmastointilaite käynnistyy siihen tilaan, jossa se oli viimeksi päällä.",
             "limit": "Jos asetettu, tätä käytetään yhteisen rajan sijaan",
-            "blockers": "Laite on pois päältä, kun jokin näistä on päällä, esimerkiksi ovi auki",
-            "blocker_delay": "Kuinka kauan sensorin pitää olla päällä ennen kuin laite sammuu, ja pois päältä ennen kuin laite saa taas käynnistyä"
+            "force_off": "Laite on pois päältä hinnasta riippumatta, kun jokin näistä on päällä, esimerkiksi ovi auki",
+            "force_on": "Laite on päällä hinnasta riippumatta, kun jokin näistä on päällä, esimerkiksi pakkasvahti. Laite käynnistyy, vaikka käyttäjä olisi sammuttanut sen. Pois päältä pakottaminen menee tämän edelle.",
+            "force_delay": "Kuinka kauan anturin tai kytkinapurin pitää olla päällä ennen kuin pakotus alkaa, ja pois päältä ennen kuin se päättyy"
           }
         }
       },
@@ -95,7 +102,8 @@
           "allowed": "Sallittu",
           "user": "Käyttäjän sammuttama",
           "price": "Hinnan estämä",
-          "blocked": "Sensorin estämä"
+          "forced_off": "Pakotettu pois päältä",
+          "forced_on": "Pakotettu päälle"
         },
         "state_attributes": {
           "average_price": {

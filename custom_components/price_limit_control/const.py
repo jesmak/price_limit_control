@@ -9,14 +9,16 @@ CONF_PRICE_ENTITY = "price_entity"
 CONF_LIMIT = "limit"
 CONF_PERIOD = "period"
 CONF_ENTITY = "entity"
-CONF_BLOCKERS = "blockers"
-CONF_BLOCKER_DELAY = "blocker_delay"
+CONF_FORCE_OFF = "force_off"
+CONF_FORCE_ON = "force_on"
+CONF_FORCE_DELAY = "force_delay"
 
 
 class Reason(StrEnum):
-    """Why the device is off, or that it may run."""
+    """Why the device is off or on."""
 
     ALLOWED = "allowed"
     USER = "user"
     PRICE = "price"
-    BLOCKED = "blocked"
+    FORCED_OFF = "forced_off"
+    FORCED_ON = "forced_on"

@@ -31,8 +31,8 @@ class Device:
 
     @property
     def mode(self) -> str | None:
-        """Return the mode to start in again, None for a device that has none."""
-        return self._state if self._climate else None
+        """Return the mode to start in again, None for a device that has none or isn't in one."""
+        return self._state if self._climate and self.on and not self.left_alone else None
 
     async def async_turn_off(self) -> None:
         """Turn the device off."""
@@ -42,11 +42,13 @@ class Device:
             await self._hass.services.async_call("homeassistant", "turn_off", {"entity_id": self.entity_id}, blocking=True)
 
     async def async_turn_on(self, mode: str | None) -> None:
-        """Turn the device on, a climate entity in the given mode."""
-        if self._climate:
+        """Turn the device on, a climate entity in the given mode, or in one Home Assistant picks when there is none."""
+        if self._climate and mode:
             await self._async_set_mode(mode)
         else:
-            await self._hass.services.async_call("homeassistant", "turn_on", {"entity_id": self.entity_id}, blocking=True)
+            await self._hass.services.async_call(
+                "climate" if self._climate else "homeassistant", "turn_on", {"entity_id": self.entity_id}, blocking=True
+            )
 
-    async def _async_set_mode(self, mode: str | None) -> None:
+    async def _async_set_mode(self, mode: str) -> None:
         await self._hass.services.async_call("climate", "set_hvac_mode", {"entity_id": self.entity_id, "hvac_mode": mode}, blocking=True)

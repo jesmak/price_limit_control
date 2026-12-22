@@ -34,6 +34,9 @@
           "period": "The price decides by its average over the coming period of this length. Once the price has turned a device off or on, it stays that way for at least the length of this period."
         }
       }
+    },
+    "error": {
+      "already_configured": "This price already has another limit"
     }
   },
   "config_subentries": {
@@ -50,15 +53,17 @@
             "name": "Name",
             "entity": "Device",
             "limit": "Own price limit",
-            "blockers": "Blocking sensors",
-            "blocker_delay": "Delay of the blocking sensors"
+            "force_off": "Force off",
+            "force_on": "Force on",
+            "force_delay": "Delay of forcing"
           },
           "data_description": {
             "name": "Names the entities of this device",
-            "entity": "A climate entity, a switch or a toggle helper. A climate entity starts in the mode it was in when it was turned off.",
+            "entity": "A climate entity, a switch or a toggle helper. A climate entity starts in the mode it was last on in.",
             "limit": "If set, this is used in place of the common limit",
-            "blockers": "The device is off while any of these is on, such as an open door",
-            "blocker_delay": "How long a sensor must have been on before the device is turned off, and off before it may start again"
+            "force_off": "The device is off at any price while any of these is on, such as an open door",
+            "force_on": "The device is on at any price while any of these is on, such as a frost guard. It starts even if its user has turned it off. Forcing off wins over this.",
+            "force_delay": "How long a sensor or a toggle helper must have been on before the forcing begins, and off before it ends"
           }
         },
         "reconfigure": {
@@ -67,15 +72,17 @@
             "name": "Name",
             "entity": "Device",
             "limit": "Own price limit",
-            "blockers": "Blocking sensors",
-            "blocker_delay": "Delay of the blocking sensors"
+            "force_off": "Force off",
+            "force_on": "Force on",
+            "force_delay": "Delay of forcing"
           },
           "data_description": {
             "name": "Names the entities of this device",
-            "entity": "A climate entity, a switch or a toggle helper. A climate entity starts in the mode it was in when it was turned off.",
+            "entity": "A climate entity, a switch or a toggle helper. A climate entity starts in the mode it was last on in.",
             "limit": "If set, this is used in place of the common limit",
-            "blockers": "The device is off while any of these is on, such as an open door",
-            "blocker_delay": "How long a sensor must have been on before the device is turned off, and off before it may start again"
+            "force_off": "The device is off at any price while any of these is on, such as an open door",
+            "force_on": "The device is on at any price while any of these is on, such as a frost guard. It starts even if its user has turned it off. Forcing off wins over this.",
+            "force_delay": "How long a sensor or a toggle helper must have been on before the forcing begins, and off before it ends"
           }
         }
       },
@@ -95,7 +102,8 @@
           "allowed": "Allowed",
           "user": "Turned off by the user",
           "price": "Stopped by the price",
-          "blocked": "Stopped by a sensor"
+          "forced_off": "Forced off",
+          "forced_on": "Forced on"
         },
         "state_attributes": {
           "average_price": {

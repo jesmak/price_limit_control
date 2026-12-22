@@ -1,4 +1,4 @@
-"""A made-up heat pump, a heater on a switch, a door and a price that is known by the quarter."""
+"""A made-up heat pump, a heater on a switch, a door, a frost guard and a price that is known by the quarter."""
 
 from collections.abc import Sequence
 from datetime import datetime, timedelta
@@ -16,6 +16,7 @@ from custom_components.price_limit_control.const import DOMAIN
 PUMP = "climate.example_pump"
 HEATER = "switch.example_heater"
 DOOR = "binary_sensor.example_door"
+FROST = "binary_sensor.example_frost"
 PRICE = "sensor.example_price"
 START = datetime.fromisoformat("2026-01-15T00:00:20+00:00")
 
@@ -26,13 +27,19 @@ class House:
     def __init__(self, hass: HomeAssistant, freezer: Any) -> None:
         self.hass, self.freezer = hass, freezer
         self.obeys = True
+        # A slow device takes its commands, and the test sets its state later.
+        self.slow = False
         self.commands: list[str] = []
         hass.services.async_register("climate", "set_hvac_mode", self._mode)
+        hass.services.async_register("climate", "turn_on", self._climate_on)
         hass.services.async_register("homeassistant", "turn_on", self._switch)
         hass.services.async_register("homeassistant", "turn_off", self._switch)
 
     async def _mode(self, call: ServiceCall) -> None:
         self._obey(call.data["entity_id"], str(call.data["hvac_mode"]))
+
+    async def _climate_on(self, call: ServiceCall) -> None:
+        self._obey(call.data["entity_id"], "heat_cool")
 
     async def _switch(self, call: ServiceCall) -> None:
         self._obey(call.data["entity_id"], call.service.removeprefix("turn_"))
@@ -41,7 +48,8 @@ class House:
         self.commands.append(state)
         if not self.obeys:
             raise HomeAssistantError("No answer")
-        self.set(entity_id, state)
+        if not self.slow:
+            self.set(entity_id, state)
 
     def set(self, entity_id: str, state: str, **attributes: Any) -> None:
         self.hass.states.async_set(entity_id, state, attributes)
@@ -54,7 +62,7 @@ class House:
         self.set(PRICE, "0", prices_today=rows, prices_tomorrow=[])
 
     async def add(self, entity_id: str = PUMP, limit: float | None = None, period: int = 60, **device: Any) -> MockConfigEntry:
-        data = {"entity": entity_id, "blockers": [DOOR], "blocker_delay": 60, **device}
+        data = {"entity": entity_id, "force_off": [DOOR], "force_on": [FROST], "force_delay": 60, **device}
         if limit is not None:
             data["limit"] = limit
         entry = MockConfigEntry(
@@ -103,5 +111,6 @@ async def house(hass: HomeAssistant, freezer: Any) -> House:
     house.set(PUMP, "heat")
     house.set(HEATER, "on")
     house.set(DOOR, "off")
+    house.set(FROST, "off")
     house.prices([5] * 24)
     return house

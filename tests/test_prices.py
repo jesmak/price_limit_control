@@ -45,3 +45,16 @@ def test_without_a_forecast_the_price_now_counts() -> None:
     assert average_ahead(State("sensor.price", "7.5"), _at("12:00"), HOUR) == 7.5
     assert average_ahead(State("sensor.price", "unavailable"), _at("12:00"), HOUR) is None
     assert average_ahead(None, _at("12:00"), HOUR) is None
+
+
+def test_a_gap_is_not_filled() -> None:
+    rows = _quarters(1, 2, 3, 4, 5)
+    state = State("sensor.price", "1", {"prices_today": [*rows[:2], rows[4]]})
+    assert average_ahead(state, _at("12:30"), HOUR) is None
+    assert average_ahead(state, _at("12:15"), HOUR) == 3.5
+
+
+@pytest.mark.parametrize("price", ["nan", "inf"])
+def test_a_price_that_is_not_a_number_is_unknown(price: str) -> None:
+    assert average_ahead(State("sensor.price", price), _at("12:00"), HOUR) is None
+    assert average_ahead(State("sensor.price", "7", {"prices_today": _quarters(float(price), 2)}), _at("12:00"), HOUR) is None

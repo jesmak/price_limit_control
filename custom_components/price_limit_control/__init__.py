@@ -1,4 +1,4 @@
-"""Price limit control: turns devices off while electricity is expensive or something else blocks them, and back on afterwards."""
+"""Price limit control: turns devices off while electricity is expensive, and forces them off or on by sensors."""
 
 from dataclasses import dataclass
 from typing import Any

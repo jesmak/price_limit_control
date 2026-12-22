@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
+from math import isfinite
 from typing import Any
 
 from homeassistant.core import State
@@ -14,16 +15,20 @@ _FORMATS = (("prices_today", "prices_tomorrow", "time", "price"), ("raw_today", 
 
 
 def average_ahead(state: State | None, now: datetime, period: timedelta) -> float | None:
-    """Return the average price from now to the end of the period, as far as it is known. None when the price now isn't."""
+    """Return the average price from now to the end of the period, as far as it is known. None when the price now isn't.
+
+    A forecast in an unexpected shape raises whatever reading it does.
+    """
     if state is None:
         return None
     forecast = _read_forecast(state.attributes)
     if forecast is None:
         # Without a forecast the price now stands for the whole period.
         try:
-            return float(state.state)
+            price = float(state.state)
         except ValueError:
             return None
+        return price if isfinite(price) else None
     # A sensor may keep its last state when its source runs out, so with a forecast only the forecast counts.
     now = now.astimezone(UTC)
     start = now.replace(minute=now.minute // 15 * 15, second=0, microsecond=0)
@@ -44,7 +49,7 @@ def _read_forecast(attributes: Mapping[str, Any]) -> dict[datetime, float] | Non
             if isinstance(start, str):
                 start = datetime.fromisoformat(start)
             price = row[price_key]
-            rows[start.astimezone(UTC)] = None if price is None else float(price)
+            rows[start.astimezone(UTC)] = float(price) if price is not None and isfinite(float(price)) else None
         return _quarters(rows)
     return None
 
