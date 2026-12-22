@@ -24,6 +24,11 @@ class Force:
         """Return the sensors that are on, or were when they were last read."""
         return sorted(self._on)
 
+    def renamed(self, old: str, new: str) -> None:
+        """Remember a sensor that is on by its new ID."""
+        if old in self._on:
+            self._on = self._on - {old} | {new}
+
     @callback
     def start(self) -> None:
         """Read the sensors, without the delay, and follow them."""

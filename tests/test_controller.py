@@ -1,10 +1,14 @@
 """When a device is stopped and started, and the reason that is kept."""
 
+import asyncio
 from typing import Any
 from unittest.mock import patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+
+from custom_components.price_limit_control import Store
 
 from .conftest import DOOR, FROST, HEATER, PRICE, PUMP, House
 
@@ -482,3 +486,80 @@ async def test_switching_the_price_control_off_during_a_force_starts_nothing_lat
     house.set(DOOR, "off")
     await house.until("00:06")
     assert (house.state(), house.reason) == ("off", "user")
+
+
+async def test_renamed_entities_are_followed_with_what_is_stored(hass: HomeAssistant, house: House) -> None:
+    registry = register(hass, PUMP, DOOR, PRICE)
+    house.set(DOOR, "on")
+    entry = await house.add()
+    await house.control(False)
+    assert (house.state(), house.reason) == ("off", "forced_off")
+
+    new = {PUMP: "climate.renamed_pump", DOOR: "binary_sensor.renamed_door", PRICE: "sensor.renamed_price"}
+    for old_id, new_id in new.items():
+        state = hass.states.get(old_id)
+        registry.async_update_entity(old_id, new_entity_id=new_id)
+        hass.states.async_remove(old_id)
+        # The door can't be read at first, so it is as it was stored.
+        if old_id != DOOR:
+            hass.states.async_set(new_id, state.state, state.attributes)
+        await house.settle()
+    subentry = next(iter(entry.subentries.values()))
+    assert entry.options["price_entity"] == new[PRICE]
+    assert (subentry.data["entity"], subentry.data["force_off"], subentry.data["force_on"]) == (new[PUMP], [new[DOOR]], [FROST])
+    assert house.reason == "forced_off"
+    assert house.state("switch.example_price_control") == "off"
+
+    house.set(new[DOOR], "off")
+    await house.until("00:03")
+    assert (house.state(new[PUMP]), house.reason) == ("heat", "allowed")
+
+
+def register(hass: HomeAssistant, *entity_ids: str) -> er.EntityRegistry:
+    registry = er.async_get(hass)
+    for entity_id in entity_ids:
+        domain, object_id = entity_id.split(".")
+        # Out of the way for a moment, as an ID with a state isn't given to a new entity.
+        state = hass.states.get(entity_id)
+        hass.states.async_remove(entity_id)
+        registry.async_get_or_create(domain, "test", object_id, suggested_object_id=object_id)
+        hass.states.async_set(entity_id, state.state, state.attributes)
+    return registry
+
+
+async def test_a_rename_during_a_reload_keeps_what_is_stored(hass: HomeAssistant, house: House) -> None:
+    registry = register(hass, PUMP, PRICE)
+    entry = await house.add()
+    await house.control(False)
+    loading, goes_on = asyncio.Event(), asyncio.Event()
+    load = Store.async_load
+
+    async def slow_load(store: Store) -> Any:
+        loading.set()
+        await goes_on.wait()
+        return await load(store)
+
+    with patch.object(Store, "async_load", slow_load):
+        registry.async_update_entity(PRICE, new_entity_id="sensor.renamed_price")
+        await loading.wait()
+        registry.async_update_entity(PUMP, new_entity_id="climate.renamed_pump")
+        goes_on.set()
+        await house.settle()
+    assert next(iter(entry.subentries.values())).data["entity"] == "climate.renamed_pump"
+    assert house.state("switch.example_price_control") == "off"
+
+
+async def test_a_renamed_price_leaves_the_device_as_it_is_for_the_period(hass: HomeAssistant, house: House) -> None:
+    registry = register(hass, PRICE)
+    # The average falls under the limit at 00:15 already.
+    house.prices([[30, 5, 5, 5], 5, 5])
+    await house.add()
+    await house.until("00:20")
+    state = hass.states.get(PRICE)
+    registry.async_update_entity(PRICE, new_entity_id="sensor.renamed_price")
+    hass.states.async_remove(PRICE)
+    hass.states.async_set("sensor.renamed_price", state.state, state.attributes)
+    await house.until("00:59")
+    assert (house.state(), house.reason) == ("off", "price")
+    await house.until("01:01")
+    assert house.state() == "heat"

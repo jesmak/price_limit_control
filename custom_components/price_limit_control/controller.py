@@ -84,6 +84,15 @@ class Controller:
             "judged_by": self._judged_by,
         }
 
+    def renamed(self, old: str, new: str) -> None:
+        """Keep what is stored when an entity's ID changes."""
+        if self._device.entity_id == old:
+            self._device.entity_id = new
+        if self._price_entity == old:
+            self._price_entity = new
+        self._force_off.renamed(old, new)
+        self._force_on.renamed(old, new)
+
     @callback
     def start(self) -> None:
         """Begin once Home Assistant has started, as the price and the forcing sensors may not be there before."""

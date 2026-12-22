@@ -6,12 +6,16 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN
 from .controller import Controller
+from .renames import async_follow_renames
 
 PLATFORMS = [Platform.SENSOR, Platform.SWITCH]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 SAVE_DELAY = 5
 
 
@@ -26,12 +30,23 @@ class Runtime:
         """Return what is stored of every device."""
         return {subentry_id: controller.data for subentry_id, controller in self.controllers.items()}
 
+    def renamed(self, old: str, new: str) -> None:
+        """Have every device's stored state go by an entity's new ID."""
+        for controller in self.controllers.values():
+            controller.renamed(old, new)
+
 
 type PriceLimitConfigEntry = ConfigEntry[Runtime]
 
 
 def _store(hass: HomeAssistant, entry: PriceLimitConfigEntry) -> Store[dict[str, Any]]:
     return Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Follow the renames of the entities in the settings."""
+    async_follow_renames(hass, DOMAIN, lambda entry, old, new: entry.runtime_data.renamed(old, new))
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: PriceLimitConfigEntry) -> bool:
