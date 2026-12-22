@@ -1,6 +1,7 @@
 {
   "domain": "price_limit_control",
   "name": "Price limit control",
+  "categories": ["energy", "climate"],
   "codeowners": [
     "@jesmak"
   ],
