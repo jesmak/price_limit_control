@@ -31,13 +31,17 @@ from .const import (
     CONF_FORCE_OFF,
     CONF_FORCE_ON,
     CONF_LIMIT,
+    CONF_OFF_BELOW,
+    CONF_ON_ABOVE,
     CONF_PERIOD,
+    CONF_POWER_ENTITY,
     CONF_PRICE_ENTITY,
     DOMAIN,
     SUBENTRY_DEVICE,
 )
 
 PRICE = NumberSelector(NumberSelectorConfig(step="any", mode=NumberSelectorMode.BOX))
+POWER = NumberSelector(NumberSelectorConfig(min=0, step="any", mode=NumberSelectorMode.BOX))
 PERIOD = NumberSelector(NumberSelectorConfig(min=15, max=480, step=15, unit_of_measurement="min", mode=NumberSelectorMode.BOX))
 FORCES = EntitySelector(EntitySelectorConfig(domain=["binary_sensor", "input_boolean"], multiple=True))
 DELAY = NumberSelector(NumberSelectorConfig(min=0, max=3600, step=1, unit_of_measurement="s", mode=NumberSelectorMode.BOX))
@@ -46,6 +50,13 @@ DELAY = NumberSelector(NumberSelectorConfig(min=0, max=3600, step=1, unit_of_mea
 def _title(hass: HomeAssistant, price_entity: str) -> str:
     state = hass.states.get(price_entity)
     return state.name if state else price_entity
+
+
+def _limits_fit(device: Mapping[str, Any]) -> bool:
+    """Return whether a power sensor has both of its limits, in their order."""
+    if CONF_POWER_ENTITY not in device:
+        return True
+    return CONF_OFF_BELOW in device and CONF_ON_ABOVE in device and device[CONF_OFF_BELOW] <= device[CONF_ON_ABOVE]
 
 
 def _schema(values: Mapping[str, Any]) -> vol.Schema:
@@ -121,6 +132,8 @@ class DeviceSubentryFlow(ConfigSubentryFlow):
         if user_input is not None:
             if self._taken(user_input[CONF_ENTITY]):
                 errors[CONF_ENTITY] = "already_configured"
+            elif not _limits_fit(user_input):
+                errors[CONF_OFF_BELOW] = "power_limits"
             else:
                 data = dict(user_input)
                 name = data.pop(CONF_NAME)
@@ -150,5 +163,10 @@ class DeviceSubentryFlow(ConfigSubentryFlow):
                 vol.Optional(CONF_FORCE_OFF, description={"suggested_value": values.get(CONF_FORCE_OFF)}): FORCES,
                 vol.Optional(CONF_FORCE_ON, description={"suggested_value": values.get(CONF_FORCE_ON)}): FORCES,
                 vol.Required(CONF_FORCE_DELAY, default=values.get(CONF_FORCE_DELAY, 60)): DELAY,
+                vol.Optional(CONF_POWER_ENTITY, description={"suggested_value": values.get(CONF_POWER_ENTITY)}): EntitySelector(
+                    EntitySelectorConfig(domain="sensor", device_class="power")
+                ),
+                vol.Optional(CONF_OFF_BELOW, description={"suggested_value": values.get(CONF_OFF_BELOW)}): POWER,
+                vol.Optional(CONF_ON_ABOVE, description={"suggested_value": values.get(CONF_ON_ABOVE)}): POWER,
             }
         )

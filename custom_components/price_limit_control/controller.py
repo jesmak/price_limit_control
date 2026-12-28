@@ -12,7 +12,7 @@ from homeassistant.helpers.event import async_track_state_change_event, async_tr
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_ENTITY, CONF_FORCE_DELAY, CONF_FORCE_OFF, CONF_FORCE_ON, CONF_LIMIT, CONF_PERIOD, CONF_PRICE_ENTITY, Reason
+from .const import CONF_FORCE_DELAY, CONF_FORCE_OFF, CONF_FORCE_ON, CONF_LIMIT, CONF_PERIOD, CONF_PRICE_ENTITY, Reason
 from .device import Device
 from .force import Force
 from .prices import average_ahead
@@ -21,6 +21,8 @@ _LOGGER = logging.getLogger(__name__)
 
 # How soon a command the device didn't obey is given again, and until when it may still be obeyed.
 REPEAT = timedelta(minutes=15)
+# How long the power has to be against what is known of the device before it is believed.
+SETTLE = timedelta(minutes=5)
 
 
 class Controller:
@@ -32,7 +34,7 @@ class Controller:
         """Take the settings, and what was stored of the device."""
         self._hass, self._entry, self._save = hass, entry, save
         self.subentry = subentry
-        self._device = Device(hass, subentry.data[CONF_ENTITY])
+        self._device = Device(hass, subentry.data)
         self._price_entity: str = entry.options[CONF_PRICE_ENTITY]
         self._period = timedelta(minutes=entry.options[CONF_PERIOD])
         own_limit = subentry.data.get(CONF_LIMIT)
@@ -59,7 +61,12 @@ class Controller:
         self._force_off = Force(hass, subentry.data.get(CONF_FORCE_OFF, []), delay, stored.get("force_off", []), self._evaluate)
         self._force_on = Force(hass, subentry.data.get(CONF_FORCE_ON, []), delay, stored.get("force_on", []), self._evaluate)
         self._price_readable = True
-        self._was_on: bool | None = None
+        self._entity_on: bool | None = stored.get("entity_on")
+        # The same as the entity, except when the power has told otherwise.
+        self._was_on: bool | None = stored.get("on") if self._device.measured else self._entity_on
+        # Whether the power has agreed with that since it last changed, and since when it hasn't.
+        self._power_agreed = True
+        self._power_against: datetime | None = None
         self._commanded: tuple[bool, datetime] | None = None
         self._listeners: list[Callable[[], None]] = []
         self._unsubscribe: list[CALLBACK_TYPE] = []
@@ -79,6 +86,8 @@ class Controller:
             "force_off": self._force_off.on,
             "force_on": self._force_on.on,
             "mode": self._mode,
+            "entity_on": self._entity_on,
+            "on": self._was_on,
             "price_blocks": self._price_blocks,
             "since": self._since.isoformat() if self._since else None,
             "judged_by": self._judged_by,
@@ -150,24 +159,54 @@ class Controller:
         """Notice the device going on or off. The reason is set before our own command, so any other off is the user's."""
         on = self._device.on
         if on is None:
+            self._power_against = None
             return None
-        if on != self._was_on:
-            ours = self._pending(on, now)
-            self._commanded = None
-            # The price's off may be obeyed only after the price control was switched off, and is left to the user then too.
-            if not on and (self.reason in (Reason.ALLOWED, Reason.FORCED_ON) or (self.reason is Reason.PRICE and not self.enabled)):
-                self._user_off = True
-                self.reason = Reason.USER
-            elif on and self.reason not in (Reason.ALLOWED, Reason.FORCED_ON):
-                if not ours:
-                    # Its user started it, and it runs for at least a period.
-                    self._user_off = False
-                    self._price_blocks = False
-                    self._since = now
-                self.reason = Reason.FORCED_ON if self._force_on.active else Reason.ALLOWED
-        self._was_on = on
+        if on != self._entity_on:
+            self._went(on, now)
+            # Nothing was told to the device when it is first seen, so the power can't show that it didn't obey.
+            self._take(on, power_agreed=self._entity_on is None)
+            self._entity_on = on
+        else:
+            self._follow_power(now)
         self._mode = self._device.mode or self._mode
-        return on
+        return self._was_on
+
+    def _follow_power(self, now: datetime) -> None:
+        """Notice by its power the device going on or off without its entity."""
+        on = self._device.power_on
+        if on is None:
+            self._power_against = None
+        elif on == self._was_on:
+            self._power_agreed, self._power_against = True, None
+        elif self._power_against is None:
+            self._power_against = now
+        elif now - self._power_against >= SETTLE:
+            # Power that never agreed means that the device didn't obey, which changes nothing of what its user wants.
+            if self._power_agreed:
+                self._went(on, now)
+            self._take(on, power_agreed=True)
+
+    def _take(self, on: bool, *, power_agreed: bool) -> None:
+        """Take the device to be on or off, until its entity or its power tells otherwise."""
+        self._was_on, self._power_agreed, self._power_against = on, power_agreed, None
+
+    def _went(self, on: bool, now: datetime) -> None:
+        """Set the reason for the device having gone on or off."""
+        ours = self._pending(on, now)
+        if not (ours and self._device.measured):
+            # With a power sensor it is still to be seen whether the device obeyed.
+            self._commanded = None
+        # The price's off may be obeyed only after the price control was switched off, and is left to the user then too.
+        if not on and (self.reason in (Reason.ALLOWED, Reason.FORCED_ON) or (self.reason is Reason.PRICE and not self.enabled)):
+            self._user_off = True
+            self.reason = Reason.USER
+        elif on and self.reason not in (Reason.ALLOWED, Reason.FORCED_ON):
+            if not ours:
+                # Its user started it, and it runs for at least a period.
+                self._user_off = False
+                self._price_blocks = False
+                self._since = now
+            self.reason = Reason.FORCED_ON if self._force_on.active else Reason.ALLOWED
 
     def _follow_price(self, now: datetime) -> None:
         try:
@@ -228,13 +267,19 @@ class Controller:
         if self._pending(on, now):
             return
         self._commanded = (on, now)
-        self._entry.async_create_task(self._hass, self._async_command(on), f"{self._device.entity_id} {'on' if on else 'off'}")
+        self._entry.async_create_task(self._hass, self._async_command(self._commanded), f"{self._device.entity_id} {'on' if on else 'off'}")
 
-    async def _async_command(self, on: bool) -> None:
+    async def _async_command(self, command: tuple[bool, datetime]) -> None:
+        on = command[0]
         try:
             await (self._device.async_turn_on(self._mode) if on else self._device.async_turn_off())
         except HomeAssistantError as err:
             _LOGGER.warning("Turning %s %s failed: %s", self._device.entity_id, "on" if on else "off", err)
+            return
+        # Its user may have acted before the call returned.
+        if self._device.measured and self._commanded is command:
+            # The entity may have been in that state already, and then says nothing.
+            self._take(on, power_agreed=False)
 
     @callback
     def _changed(self) -> None:

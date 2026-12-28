@@ -18,6 +18,8 @@ HEATER = "switch.example_heater"
 DOOR = "binary_sensor.example_door"
 FROST = "binary_sensor.example_frost"
 PRICE = "sensor.example_price"
+POWER = "sensor.example_power"
+MEASURED = {"power_entity": POWER, "off_below": 10, "on_above": 100}
 START = datetime.fromisoformat("2026-01-15T00:00:20+00:00")
 
 

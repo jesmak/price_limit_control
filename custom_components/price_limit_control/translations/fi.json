@@ -55,7 +55,10 @@
             "limit": "Oma hintaraja",
             "force_off": "Pakota pois päältä",
             "force_on": "Pakota päälle",
-            "force_delay": "Pakotuksen viive"
+            "force_delay": "Pakotuksen viive",
+            "power_entity": "Tehoanturi",
+            "off_below": "Pois päältä alle",
+            "on_above": "Päällä yli"
           },
           "data_description": {
             "name": "Laitteen entiteetit nimetään tämän mukaan",
@@ -63,7 +66,10 @@
             "limit": "Jos asetettu, tätä käytetään yhteisen rajan sijaan",
             "force_off": "Laite on pois päältä hinnasta riippumatta, kun jokin näistä on päällä, esimerkiksi ovi auki",
             "force_on": "Laite on päällä hinnasta riippumatta, kun jokin näistä on päällä, esimerkiksi pakkasvahti. Laite käynnistyy, vaikka käyttäjä olisi sammuttanut sen. Pois päältä pakottaminen menee tämän edelle.",
-            "force_delay": "Kuinka kauan anturin tai kytkinapurin pitää olla päällä ennen kuin pakotus alkaa, ja pois päältä ennen kuin se päättyy"
+            "force_delay": "Kuinka kauan anturin tai kytkinapurin pitää olla päällä ennen kuin pakotus alkaa, ja pois päältä ennen kuin se päättyy",
+            "power_entity": "Anturi, jonka teho kertoo, onko laite käynnissä",
+            "off_below": "Laite tulkitaan pois päältä olevaksi, kun sen teho on tätä pienempi tehoanturin yksikössä",
+            "on_above": "Laite tulkitaan päällä olevaksi, kun sen teho on tätä suurempi tehoanturin yksikössä"
           }
         },
         "reconfigure": {
@@ -74,7 +80,10 @@
             "limit": "Oma hintaraja",
             "force_off": "Pakota pois päältä",
             "force_on": "Pakota päälle",
-            "force_delay": "Pakotuksen viive"
+            "force_delay": "Pakotuksen viive",
+            "power_entity": "Tehoanturi",
+            "off_below": "Pois päältä alle",
+            "on_above": "Päällä yli"
           },
           "data_description": {
             "name": "Laitteen entiteetit nimetään tämän mukaan",
@@ -82,12 +91,16 @@
             "limit": "Jos asetettu, tätä käytetään yhteisen rajan sijaan",
             "force_off": "Laite on pois päältä hinnasta riippumatta, kun jokin näistä on päällä, esimerkiksi ovi auki",
             "force_on": "Laite on päällä hinnasta riippumatta, kun jokin näistä on päällä, esimerkiksi pakkasvahti. Laite käynnistyy, vaikka käyttäjä olisi sammuttanut sen. Pois päältä pakottaminen menee tämän edelle.",
-            "force_delay": "Kuinka kauan anturin tai kytkinapurin pitää olla päällä ennen kuin pakotus alkaa, ja pois päältä ennen kuin se päättyy"
+            "force_delay": "Kuinka kauan anturin tai kytkinapurin pitää olla päällä ennen kuin pakotus alkaa, ja pois päältä ennen kuin se päättyy",
+            "power_entity": "Anturi, jonka teho kertoo, onko laite käynnissä",
+            "off_below": "Laite tulkitaan pois päältä olevaksi, kun sen teho on tätä pienempi tehoanturin yksikössä",
+            "on_above": "Laite tulkitaan päällä olevaksi, kun sen teho on tätä suurempi tehoanturin yksikössä"
           }
         }
       },
       "error": {
-        "already_configured": "Tällä laitteella on jo hintaraja"
+        "already_configured": "Tällä laitteella on jo hintaraja",
+        "power_limits": "Tehoanturi tarvitsee molemmat rajat, eikä alaraja voi olla ylärajaa suurempi"
       },
       "abort": {
         "reconfigure_successful": "Laite muutettiin"

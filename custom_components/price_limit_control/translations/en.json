@@ -55,7 +55,10 @@
             "limit": "Own price limit",
             "force_off": "Force off",
             "force_on": "Force on",
-            "force_delay": "Delay of forcing"
+            "force_delay": "Delay of forcing",
+            "power_entity": "Power sensor",
+            "off_below": "Off under",
+            "on_above": "On over"
           },
           "data_description": {
             "name": "Names the entities of this device",
@@ -63,7 +66,10 @@
             "limit": "If set, this is used in place of the common limit",
             "force_off": "The device is off at any price while any of these is on, such as an open door",
             "force_on": "The device is on at any price while any of these is on, such as a frost guard. It starts even if its user has turned it off. Forcing off wins over this.",
-            "force_delay": "How long a sensor or a toggle helper must have been on before the forcing begins, and off before it ends"
+            "force_delay": "How long a sensor or a toggle helper must have been on before the forcing begins, and off before it ends",
+            "power_entity": "A sensor whose power tells whether the device is running",
+            "off_below": "The device is taken to be off when its power is less than this, in the power sensor's unit",
+            "on_above": "The device is taken to be on when its power is more than this, in the power sensor's unit"
           }
         },
         "reconfigure": {
@@ -74,7 +80,10 @@
             "limit": "Own price limit",
             "force_off": "Force off",
             "force_on": "Force on",
-            "force_delay": "Delay of forcing"
+            "force_delay": "Delay of forcing",
+            "power_entity": "Power sensor",
+            "off_below": "Off under",
+            "on_above": "On over"
           },
           "data_description": {
             "name": "Names the entities of this device",
@@ -82,12 +91,16 @@
             "limit": "If set, this is used in place of the common limit",
             "force_off": "The device is off at any price while any of these is on, such as an open door",
             "force_on": "The device is on at any price while any of these is on, such as a frost guard. It starts even if its user has turned it off. Forcing off wins over this.",
-            "force_delay": "How long a sensor or a toggle helper must have been on before the forcing begins, and off before it ends"
+            "force_delay": "How long a sensor or a toggle helper must have been on before the forcing begins, and off before it ends",
+            "power_entity": "A sensor whose power tells whether the device is running",
+            "off_below": "The device is taken to be off when its power is less than this, in the power sensor's unit",
+            "on_above": "The device is taken to be on when its power is more than this, in the power sensor's unit"
           }
         }
       },
       "error": {
-        "already_configured": "This device already has a price limit"
+        "already_configured": "This device already has a price limit",
+        "power_limits": "A power sensor needs both limits, and the lower one can't be over the upper one"
       },
       "abort": {
         "reconfigure_successful": "The device was changed"

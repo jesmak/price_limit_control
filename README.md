@@ -26,6 +26,8 @@ With this integration you give a price limit once and add the devices that follo
 - **A device that its user turned off stays off.** The price starts only what it stopped itself.
 - **Sensors can force a device off or on at any price.** An open door keeps a heat pump off, and a frost guard keeps a
   heater on.
+- **A power sensor can tell whether a device is on,** when the device itself doesn't, such as a heat pump that is also
+  used with its infrared remote.
 - **You see why a device is off or on,** as each has a sensor that tells the reason.
 
 It doesn't move consumption to the cheapest hours. It only keeps devices off when the price is at the limit or over it.
@@ -71,6 +73,11 @@ These are common to all of its devices, and behind **Configure** afterwards.
 | Force off        | entities | Binary sensors and toggle helpers that keep the device off while any of them is on     |                  |
 | Force on         | entities | Binary sensors and toggle helpers that keep the device on while any of them is on      |                  |
 | Delay of forcing | number   | How long one of them must have been on, or off again, before it counts, 0–3600 seconds | 60 seconds       |
+| Power sensor     | entity   | [Tells whether the device is on](#a-device-with-a-power-sensor) by what it draws       |                  |
+| Off under        | number   | The device is off when it draws less than this, in the power sensor's own unit         |                  |
+| On over          | number   | The device is on when it draws more than this                                          |                  |
+
+The last two are required with a power sensor.
 
 Anything that is neither a climate entity nor a switch, such as a water heater, can follow a toggle helper with an
 automation of your own.
@@ -103,6 +110,26 @@ Forcing passes over the price, the shortest period and what the user has chosen.
 
 A limit of temperature or humidity becomes a sensor with Home Assistant's threshold helper, and a combination of several
 conditions with its template helper.
+
+### A device with a power sensor
+
+Some devices never tell Home Assistant what they do. A heat pump behind an infrared transmitter is one, as its entity
+shows only what was last sent, and nothing of what is done with the remote. With a power sensor, such as a smart plug's,
+the power tells whether the device is on.
+
+- **Turning the device on or off past Home Assistant** counts the same as doing it in Home Assistant. It is noticed once
+  the power has been over or under its limit for five minutes without a break.
+- **A command that didn't reach the device** shows in the power too, as it then never went past the limit. The command is
+  given again, your own after about five minutes and the integration's after 15. A device that has only idled since it was
+  started, and is then turned off with its remote, looks the same and is started once more.
+- **Between the two limits** the device is taken to be as it last was, so that neither standby nor idling is mistaken for
+  the other. Look at the history of the power for what the device draws when it is off, idle and running.
+- **A device that draws as little when it is on as when it is off,** such as a heater whose own thermostat has cut it off,
+  can't be told apart. Leave the power sensor out for it.
+- **The device's own entity isn't changed.** It shows what it showed, though the device has been turned on or off past it.
+- **The mode chosen with a remote isn't known.** When the price has stopped the device, it starts in the mode it was last
+  on in from Home Assistant.
+- **When the power can't be read,** the device is taken to be as it last was, or as its entity then changes.
 
 ## Entities
 
@@ -166,7 +193,7 @@ python3.14 -m venv .venv
 | `prices.py`                    | The average price of the coming period                      |
 | `controller.py`                | When a device is stopped and started, and the reason for it |
 | `force.py`                     | The sensors that force a device off or on                   |
-| `device.py`                    | What differs between a climate entity and a switch          |
+| `device.py`                    | Commanding a climate entity or a switch, and its power      |
 | `sensor.py`, `switch.py`       | The entities                                                |
 | `translations/<language>.json` | Home Assistant UI texts                                     |
 

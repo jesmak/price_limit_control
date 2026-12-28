@@ -6,7 +6,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.price_limit_control.const import DOMAIN
 
-from .conftest import HEATER, PUMP, House
+from .conftest import HEATER, MEASURED, PUMP, House
 
 
 async def test_devices_are_added_and_changed_without_sharing_an_entity(hass: HomeAssistant, house: House) -> None:
@@ -28,6 +28,20 @@ async def test_devices_are_added_and_changed_without_sharing_an_entity(hass: Hom
     await house.settle()
     # The forcing sensors were left out, so they are gone.
     assert dict(entry.subentries[subentry_id].data) == {"entity": PUMP, "limit": 15, "force_delay": 60}
+
+
+async def test_a_power_sensor_needs_its_limits_in_their_order(hass: HomeAssistant, house: House) -> None:
+    entry = await house.add()
+    flows = hass.config_entries.subentries
+    flow = await flows.async_init((entry.entry_id, "device"), context={"source": "user"})
+    device = {"name": "Heater", "entity": HEATER, "force_delay": 60, **MEASURED}
+    without_upper = {key: value for key, value in device.items() if key != "on_above"}
+    for wrong in (without_upper, {**device, "on_above": 5}):
+        result = await flows.async_configure(flow["flow_id"], wrong)
+        assert result["errors"] == {"off_below": "power_limits"}
+    result = await flows.async_configure(flow["flow_id"], device)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await house.settle()
 
 
 async def test_a_changed_price_renames_the_entry_and_is_not_shared(hass: HomeAssistant, house: House) -> None:
