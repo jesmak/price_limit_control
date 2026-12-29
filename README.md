@@ -5,8 +5,10 @@ choice can force a device off or on at any price, such as off while a door is op
 
 [![GitHub Release][releases-shield]][releases] [![GitHub Release Date][release-date-shield]][releases] [![Downloads][downloads-shield]][releases] [![Marketplace][marketplace-shield]][marketplace] [![License][license-shield]](LICENSE)
 
-<img src="https://raw.githubusercontent.com/jesmak/price_limit_control/main/docs/images/dashboard-light.png#gh-light-mode-only" width="1000" alt="A dashboard with a heat pump that is off, tagged as stopped by the price, beside a chart of the day's electricity prices with the morning's peak over the price limit, and a towel dryer that the price has stopped too">
-<img src="https://raw.githubusercontent.com/jesmak/price_limit_control/main/docs/images/dashboard-dark.png#gh-dark-mode-only" width="1000" alt="A dashboard with a heat pump that is off, tagged as stopped by the price, beside a chart of the day's electricity prices with the morning's peak over the price limit, and a towel dryer that the price has stopped too">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jesmak/price_limit_control/main/docs/images/dashboard-dark.png">
+  <img src="https://raw.githubusercontent.com/jesmak/price_limit_control/main/docs/images/dashboard-light.png" width="1000" alt="A dashboard with a heat pump that is off, tagged as stopped by the price, beside a chart of the day's electricity prices with the morning's peak over the price limit, and a towel dryer that the price has stopped too">
+</picture>
 
 The data in the pictures is made up. The cards are
 [thermostat-control-card](https://github.com/jesmak/thermostat-control-card) and
