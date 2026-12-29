@@ -168,6 +168,19 @@ async def test_a_device_that_does_not_obey_is_told_again(house: House) -> None:
     assert (house.state(), house.reason, house.commands) == ("off", "price", ["off", "off"])
 
 
+async def test_a_device_that_did_not_obey_is_told_again_after_a_reload(hass: HomeAssistant, house: House) -> None:
+    house.obeys = False
+    house.prices([20] * 3)
+    entry = await house.add()
+    await house.until("00:02")
+    assert (house.state(), house.commands) == ("heat", ["off"])
+    house.obeys = True
+    await hass.config_entries.async_reload(entry.entry_id)
+    await house.settle()
+    await house.until("00:04")
+    assert (house.state(), house.reason, house.commands) == ("off", "price", ["off", "off"])
+
+
 async def test_an_unavailable_device_comes_back_as_it_was(house: House) -> None:
     await house.add()
     house.set(PUMP, "unavailable")

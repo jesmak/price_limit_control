@@ -65,7 +65,7 @@ class Controller:
         # The same as the entity, except when the power has told otherwise.
         self._was_on: bool | None = stored.get("on") if self._device.measured else self._entity_on
         # Whether the power has agreed with that since it last changed, and since when it hasn't.
-        self._power_agreed = True
+        self._power_agreed: bool = stored.get("power_agreed", True)
         self._power_against: datetime | None = None
         self._commanded: tuple[bool, datetime] | None = None
         self._listeners: list[Callable[[], None]] = []
@@ -88,6 +88,8 @@ class Controller:
             "mode": self._mode,
             "entity_on": self._entity_on,
             "on": self._was_on,
+            # Without a power sensor there is no command to be proven, also not once the device is given one.
+            "power_agreed": self._power_agreed or not self._device.measured,
             "price_blocks": self._price_blocks,
             "since": self._since.isoformat() if self._since else None,
             "judged_by": self._judged_by,

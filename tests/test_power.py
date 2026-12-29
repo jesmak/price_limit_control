@@ -162,6 +162,47 @@ async def test_what_the_power_told_is_kept_over_a_reload(hass: HomeAssistant, ho
     assert house.reason == "allowed"
 
 
+async def test_a_start_that_never_reached_the_device_is_given_again_after_a_reload(hass: HomeAssistant, house: House) -> None:
+    house.set(POWER, "800")
+    house.set(DOOR, "on")
+    entry = await house.add(**MEASURED)
+    house.set(POWER, "0")
+    await house.until("00:10")
+    house.set(DOOR, "off")
+    await house.until("00:12")
+    assert (house.reason, house.commands) == ("allowed", ["off", "heat"])
+    await hass.config_entries.async_reload(entry.entry_id)
+    await house.settle()
+    await house.until("00:30")
+    assert (house.reason, house.commands) == ("allowed", ["off", "heat", "heat"])
+
+
+async def test_a_stop_that_never_reached_the_device_is_given_again_after_a_reload(hass: HomeAssistant, house: House) -> None:
+    house.set(POWER, "800")
+    house.prices([20] * 5)
+    entry = await house.add(**MEASURED)
+    await house.until("00:02")
+    assert (house.reason, house.commands) == ("price", ["off"])
+    await hass.config_entries.async_reload(entry.entry_id)
+    await house.settle()
+    await house.until("00:20")
+    assert (house.reason, house.commands) == ("price", ["off", "off"])
+
+
+async def test_a_power_sensor_added_later_shows_that_the_remote_has_the_device_off(hass: HomeAssistant, house: House) -> None:
+    house.set(POWER, "0")
+    entry = await house.add()
+    house.set(PUMP, "off")
+    await house.settle()
+    house.set(PUMP, "heat")
+    await house.settle()
+    subentry = next(iter(entry.subentries.values()))
+    hass.config_entries.async_update_subentry(entry, subentry, data={**subentry.data, **MEASURED})
+    await house.settle()
+    await house.until("00:30")
+    assert (house.reason, house.commands) == ("user", [])
+
+
 async def test_without_the_power_sensor_the_entity_counts_again(hass: HomeAssistant, house: House) -> None:
     house.set(POWER, "800")
     entry = await house.add(**MEASURED)
