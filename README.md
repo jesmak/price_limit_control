@@ -38,8 +38,8 @@ It doesn't move consumption to the cheapest hours. It only keeps devices off whe
 
 ### With the Marketplace
 
-1. Open Settings › Marketplace, choose Add from link and paste `https://github.com/jesmak/price_limit_control`
-2. Open Price limit control in the Marketplace and choose Install
+1. Open Settings › Marketplace and search for Price limit control
+2. Open it and choose Install
 3. Restart Home Assistant
 4. Add the integration in Settings › Devices & services, and choose the price and the limit
 5. Choose **Add device** on the integration's page for each device
@@ -219,6 +219,6 @@ Hey dude! Help me out for a couple of :beers: or a :coffee:!
 [releases]: https://github.com/jesmak/price_limit_control/releases
 [release-date-shield]: https://img.shields.io/github/release-date/jesmak/price_limit_control?style=for-the-badge
 [downloads-shield]: https://img.shields.io/github/downloads/jesmak/price_limit_control/total.svg?style=for-the-badge
-[marketplace-shield]: https://img.shields.io/badge/Marketplace-Custom-orange.svg?style=for-the-badge
+[marketplace-shield]: https://img.shields.io/badge/Marketplace-Default-green.svg?style=for-the-badge
 [marketplace]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=jesmak&repository=price_limit_control&category=integration
 [license-shield]: https://img.shields.io/github/license/jesmak/price_limit_control.svg?style=for-the-badge
